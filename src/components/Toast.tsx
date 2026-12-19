@@ -1,36 +1,41 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Check } from 'lucide-react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { useEffect, useState } from 'react'
 
-type ToastContext = (message: string) => void
+type Msg = { id: number; text: string }
+let push: ((text: string) => void) | null = null
 
-const Ctx = createContext<ToastContext>(() => {})
-
-export function useToast(): ToastContext {
-  return useContext(Ctx)
+export function toast(text: string) {
+  push?.(text)
 }
 
-export function ToastHost({ children }: { children: ReactNode }) {
-  const [message, setMessage] = useState<string | null>(null)
-
-  const show = useCallback((text: string) => setMessage(text), [])
-
+export function Toaster() {
+  const [msgs, setMsgs] = useState<Msg[]>([])
   useEffect(() => {
-    if (!message) return
-    const timer = window.setTimeout(() => setMessage(null), 2600)
-    return () => window.clearTimeout(timer)
-  }, [message])
-
-  const value = useMemo(() => show, [show])
-
+    push = (text) => {
+      const id = Date.now() + Math.random()
+      setMsgs((m) => [...m.slice(-2), { id, text }])
+      window.setTimeout(() => setMsgs((m) => m.filter((x) => x.id !== id)), 2600)
+    }
+    return () => {
+      push = null
+    }
+  }, [])
   return (
-    <Ctx.Provider value={value}>
-      {children}
-      {message && (
-        <div className="toast" role="status">
-          <Check size={15} />
-          {message}
-        </div>
-      )}
-    </Ctx.Provider>
+    <div className="pointer-events-none fixed inset-x-0 top-0 z-[60] flex flex-col items-center gap-2 pt-safe px-4">
+      <AnimatePresence>
+        {msgs.map((m) => (
+          <motion.div
+            key={m.id}
+            layout
+            initial={{ y: -30, opacity: 0, scale: 0.9 }}
+            animate={{ y: 0, opacity: 1, scale: 1 }}
+            exit={{ y: -20, opacity: 0 }}
+            className="rounded-full bg-forest px-4 py-2.5 text-sm font-semibold text-white shadow-lift"
+          >
+            {m.text}
+          </motion.div>
+        ))}
+      </AnimatePresence>
+    </div>
   )
 }

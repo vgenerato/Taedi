@@ -19,10 +19,6 @@ export function setState(update: (current: AppState) => AppState): void {
   flush = window.setTimeout(() => saveState(state), 120)
 }
 
-export function replaceState(next: AppState): void {
-  setState(() => next)
-}
-
 function subscribe(listener: () => void): () => void {
   listeners.add(listener)
   return () => {
@@ -32,4 +28,12 @@ function subscribe(listener: () => void): () => void {
 
 export function useAppState(): AppState {
   return useSyncExternalStore(subscribe, getState, getState)
+}
+
+/* Garante a gravação se o app for fechado antes do debounce. */
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => saveState(state))
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') saveState(state)
+  })
 }

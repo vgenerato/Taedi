@@ -1,172 +1,167 @@
-import { useState } from 'react'
-import { Plus, Trash2 } from 'lucide-react'
+import { Plus, Trash2, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { emptyMeal } from '../lib/rules.ts'
+import type { Meal } from '../lib/types.ts'
 import { Sheet } from './Sheet.tsx'
-import type { Meal, MealItem } from '../lib/types.ts'
-import { uid } from '../lib/id.ts'
-import { WEEKDAY_LABEL, WEEKDAY_SHORT } from '../lib/date.ts'
 
-type Props = {
+interface Props {
+  open: boolean
   meal: Meal | null
-  onSave: (meal: Meal) => void
-  onDelete?: (id: string) => void
   onClose: () => void
+  onSave: (m: Meal) => void
+  onDelete: (id: string) => void
+  isNew: boolean
 }
 
-export function emptyMeal(): Meal {
-  return {
-    id: uid('m'),
-    name: '',
-    time: '12:00',
-    items: [{ id: uid('i'), text: '' }],
-    days: [0, 1, 2, 3, 4, 5, 6],
-    active: true,
+const NAMES = ['Café da Manhã', 'Colação', 'Almoço', 'Lanche', 'Jantar', 'Ceia']
+
+function nowTime() {
+  const d = new Date()
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+export function newMealDraft(isExtra: boolean): Meal {
+  return emptyMeal(isExtra ? 'Refeição Extra' : '', nowTime(), isExtra)
+}
+
+export function MealEditor({ open, meal, onClose, onSave, onDelete, isNew }: Props) {
+  const [draft, setDraft] = useState<Meal | null>(meal)
+  const [item, setItem] = useState('')
+
+  useEffect(() => {
+    setDraft(meal)
+    setItem('')
+  }, [meal])
+
+  if (!draft) return <Sheet open={false} onClose={onClose} title="">{null}</Sheet>
+
+  const extra = draft.isExtra
+  const set = (patch: Partial<Meal>) => setDraft({ ...draft, ...patch })
+  const addItem = () => {
+    const v = item.trim()
+    if (!v) return
+    set({ items: [...draft.items, v] })
+    setItem('')
   }
-}
-
-export function MealEditor({ meal, onSave, onDelete, onClose }: Props) {
-  const [draft, setDraft] = useState<Meal>(meal ?? emptyMeal())
-  const isNew = !meal
-
-  const patch = (changes: Partial<Meal>) => setDraft((current) => ({ ...current, ...changes }))
-
-  const patchItem = (id: string, changes: Partial<MealItem>) =>
-    patch({ items: draft.items.map((item) => (item.id === id ? { ...item, ...changes } : item)) })
-
-  const addItem = () => patch({ items: [...draft.items, { id: uid('i'), text: '' }] })
-
-  const removeItem = (id: string) => patch({ items: draft.items.filter((item) => item.id !== id) })
-
-  const toggleDay = (day: number) =>
-    patch({
-      days: draft.days.includes(day)
-        ? draft.days.filter((d) => d !== day)
-        : [...draft.days, day].sort(),
-    })
-
   const save = () => {
-    const items = draft.items
-      .map((item) => ({ ...item, text: item.text.trim(), qty: item.qty?.trim() || undefined }))
-      .filter((item) => item.text)
-    onSave({
-      ...draft,
-      name: draft.name.trim() || 'Refeição',
-      note: draft.note?.trim() || undefined,
-      days: draft.days.length ? draft.days : [0, 1, 2, 3, 4, 5, 6],
-      items,
-    })
+    const pendingItem = item.trim()
+    const items = pendingItem ? [...draft.items, pendingItem] : draft.items
+    onSave({ ...draft, items, name: draft.name.trim() || (extra ? 'Refeição Extra' : 'Refeição') })
   }
 
   return (
     <Sheet
-      title={isNew ? 'Nova refeição' : 'Editar refeição'}
+      open={open}
       onClose={onClose}
-      footer={
-        <>
-          {!isNew && onDelete && (
-            <button
-              className="btn btn--danger"
-              style={{ flex: '0 0 auto' }}
-              onClick={() => onDelete(draft.id)}
-              aria-label="Excluir refeição"
-            >
-              <Trash2 size={16} />
-            </button>
-          )}
-          <button className="btn btn--outline" onClick={onClose}>
-            Cancelar
-          </button>
-          <button className="btn btn--primary" onClick={save}>
-            Salvar
-          </button>
-        </>
-      }
+      title={isNew ? (extra ? 'Registrar extra' : 'Nova refeição') : extra ? 'Editar extra' : 'Editar refeição'}
+      accent={extra ? 'peach' : 'tamo'}
     >
-      <div className="stack">
-        <div className="row">
-          <label className="field" style={{ flex: 1 }}>
-            <span className="field__label">Nome</span>
+      <div className="space-y-4">
+        {!extra && (
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-bold text-forest-soft">Nome</span>
             <input
-              className="input"
-              data-autofocus
               value={draft.name}
-              placeholder="Café da manhã"
-              onChange={(event) => patch({ name: event.target.value })}
+              onChange={(e) => set({ name: e.target.value })}
+              placeholder="Ex.: Almoço"
+              className="w-full rounded-2xl border-2 border-line bg-cream px-4 py-3 font-semibold outline-none focus:border-tamo"
             />
-          </label>
-          <label className="field" style={{ width: 120, flex: 'none' }}>
-            <span className="field__label">Horário</span>
-            <input
-              className="input input--time"
-              type="time"
-              value={draft.time}
-              onChange={(event) => patch({ time: event.target.value })}
-            />
-          </label>
-        </div>
-
-        <div className="field">
-          <span className="field__label">Dias da semana</span>
-          <div className="dayspick">
-            {WEEKDAY_SHORT.map((letter, day) => (
-              <button
-                key={day}
-                className="dayspick__day"
-                aria-pressed={draft.days.includes(day)}
-                aria-label={WEEKDAY_LABEL[day]}
-                onClick={() => toggleDay(day)}
-              >
-                {letter}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="field">
-          <span className="field__label">Itens</span>
-          <div className="stack stack--tight">
-            {draft.items.map((item) => (
-              <div key={item.id} className="itemedit">
-                <input
-                  className="input"
-                  style={{ flex: '0 0 96px' }}
-                  value={item.qty ?? ''}
-                  placeholder="100 g"
-                  aria-label="Quantidade"
-                  onChange={(event) => patchItem(item.id, { qty: event.target.value })}
-                />
-                <input
-                  className="input"
-                  value={item.text}
-                  placeholder="Alimento"
-                  aria-label="Alimento"
-                  onChange={(event) => patchItem(item.id, { text: event.target.value })}
-                />
+            <div className="no-scrollbar mt-2 flex gap-1.5 overflow-x-auto">
+              {NAMES.map((n) => (
                 <button
-                  className="btn btn--icon"
-                  onClick={() => removeItem(item.id)}
-                  aria-label="Remover item"
-                  disabled={draft.items.length === 1}
+                  key={n}
+                  onClick={() => set({ name: n })}
+                  className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold transition ${
+                    draft.name === n ? 'bg-tamo text-white' : 'bg-tamo-soft text-tamo-dark'
+                  }`}
                 >
-                  <Trash2 size={16} />
+                  {n}
                 </button>
-              </div>
-            ))}
-          </div>
-          <button className="btn btn--sm btn--ghost" style={{ marginTop: 8 }} onClick={addItem}>
-            <Plus size={15} /> adicionar item
-          </button>
-        </div>
+              ))}
+            </div>
+          </label>
+        )}
 
-        <label className="field">
-          <span className="field__label">Observação (opcional)</span>
-          <textarea
-            className="textarea"
-            style={{ minHeight: 64 }}
-            value={draft.note ?? ''}
-            placeholder="Beber 300 ml de água junto"
-            onChange={(event) => patch({ note: event.target.value })}
+        <label className="block">
+          <span className="mb-1.5 block text-sm font-bold text-forest-soft">Horário</span>
+          <input
+            type="time"
+            value={draft.time}
+            onChange={(e) => set({ time: e.target.value })}
+            className="w-full rounded-2xl border-2 border-line bg-cream px-4 py-3 font-semibold outline-none focus:border-tamo"
           />
         </label>
+
+        <div>
+          <span className="mb-1.5 block text-sm font-bold text-forest-soft">{extra ? 'O que foi?' : 'Itens consumidos'}</span>
+          <ul className="mb-2 space-y-1.5">
+            {draft.items.map((it, i) => (
+              <li key={i} className="flex items-center gap-2 rounded-xl bg-cream py-2 pr-1 pl-3">
+                <span className="flex-1 text-[15px]">{it}</span>
+                <button
+                  onClick={() => set({ items: draft.items.filter((_, k) => k !== i) })}
+                  className="grid size-8 place-items-center rounded-full text-muted active:bg-white"
+                  aria-label={`Remover ${it}`}
+                >
+                  <X size={16} />
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="flex gap-2">
+            <input
+              value={item}
+              onChange={(e) => setItem(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addItem())}
+              placeholder={extra ? 'Ex.: 2 quadradinhos de chocolate' : 'Ex.: Frango grelhado'}
+              className="min-w-0 flex-1 rounded-2xl border-2 border-line bg-cream px-4 py-3 outline-none focus:border-tamo"
+            />
+            <button
+              onClick={addItem}
+              className={`grid size-[52px] shrink-0 place-items-center rounded-2xl text-white active:scale-95 transition ${extra ? 'bg-peach' : 'bg-tamo'}`}
+              aria-label="Adicionar item"
+            >
+              <Plus size={22} />
+            </button>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between rounded-2xl border-2 border-dashed border-line px-4 py-3 text-sm">
+          <span className="font-semibold text-muted">Estimativa de calorias</span>
+          <span className="rounded-full bg-boost-soft px-2.5 py-0.5 text-xs font-bold text-[#B8860B]">em breve</span>
+        </div>
+
+        {!extra && (
+          <label className="flex items-center justify-between rounded-2xl bg-tamo-soft px-4 py-3">
+            <span className="font-bold">Já comi essa refeição</span>
+            <input
+              type="checkbox"
+              checked={draft.done}
+              onChange={(e) => set({ done: e.target.checked, fedToPet: e.target.checked ? draft.fedToPet : false })}
+              className="size-6 accent-[#2EC4B6]"
+            />
+          </label>
+        )}
+
+        <div className="flex gap-2 pt-1">
+          {!isNew && (
+            <button
+              onClick={() => onDelete(draft.id)}
+              className="grid size-[52px] shrink-0 place-items-center rounded-2xl bg-red-50 text-red-500 active:scale-95 transition"
+              aria-label="Excluir"
+            >
+              <Trash2 size={20} />
+            </button>
+          )}
+          <button
+            onClick={save}
+            className={`flex-1 rounded-2xl py-3.5 text-lg font-extrabold text-white shadow-soft active:scale-[0.98] transition ${
+              extra ? 'bg-peach' : 'bg-tamo'
+            }`}
+          >
+            {isNew ? (extra ? 'Registrar' : 'Adicionar') : 'Salvar'}
+          </button>
+        </div>
       </div>
     </Sheet>
   )

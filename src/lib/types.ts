@@ -1,78 +1,69 @@
-export type MealItem = {
-  id: string
-  /** O alimento em si: "Ovos mexidos". */
-  text: string
-  /** Quantidade separada do alimento: "2 unidades". */
-  qty?: string
-  /** Substituições sugeridas pelo plano. */
-  alts?: string[]
-}
+import type { ISODate } from './date.ts'
 
-export type Meal = {
+export interface Meal {
   id: string
   name: string
-  /** HH:MM, 24h. */
+  /** "HH:MM" */
   time: string
-  items: MealItem[]
-  note?: string
-  /** Dias da semana em que a refeição vale (0 = domingo). */
-  days: number[]
-  active: boolean
-}
-
-export type PlanSource = {
-  kind: 'exemplo' | 'manual' | 'pdf'
-  name?: string
-  at?: string
-}
-
-export type Plan = {
-  meals: Meal[]
-  source: PlanSource
-  updatedAt: string
-}
-
-/** 'partial' = alguns itens marcados; só 'done' fecha a refeição. */
-export type MealStatus = 'done' | 'partial' | 'skipped'
-
-export type MealEntry = {
-  status: MealStatus
-  /** ISO de quando foi registrado. */
-  at: string
-  /** Itens marcados dentro da refeição. */
   items: string[]
+  /** Reservado para o cálculo automático de calorias (roadmap). */
+  caloriesEstimate: number | null
+  isExtra: boolean
+  /**
+   * Refeição registrada como feita. Refeições extras nascem registradas.
+   * Só refeições registradas viram comidinha no chão do Tamo.
+   */
+  done: boolean
+  fedToPet: boolean
 }
 
-export type DayLog = {
-  date: string
-  meals: Record<string, MealEntry>
-  /** Refeições previstas no dia, congeladas no primeiro registro. */
-  expected: string[]
-  weight?: number
-  note?: string
+export interface DailyLog {
+  date: ISODate
+  /** null = o dia ainda não foi fechado. */
+  dietCompleted: boolean | null
+  boostUsed: boolean
+  meals: Meal[]
+  extraMeals: Meal[]
 }
 
-export type Goals = {
-  /** Dias completos desejados por mês. */
-  perfectDays: number
-  /** Aderência mínima (% de refeições concluídas no mês). */
-  adherence: number
-  weightTarget?: number
+export interface WeightEntry {
+  id: string
+  date: ISODate
+  weightKg: number
 }
 
-export type Settings = {
+export interface UserProfile {
   name: string
-  theme: 'auto' | 'light' | 'dark'
+  goal: string
+  onboardingCompleted: boolean
+  createdAt: ISODate
 }
 
-export type AppState = {
-  version: number
-  plan: Plan
-  logs: Record<string, DayLog>
-  goals: Goals
+export interface MealTemplate {
+  name: string
+  time: string
+}
+
+export interface Settings {
+  monthlyBoostLimit: number
+  /** Refeições com que cada dia novo começa. */
+  mealTemplate: MealTemplate[]
+}
+
+export interface AppState {
+  version: 1
+  userProfile: UserProfile
   settings: Settings
-  /** Conquistas já mostradas ao usuário — evita recomemorar. */
-  seenBadges: string[]
-  /** Dias já comemorados na tela. */
-  celebrated: string[]
+  dailyLogs: Record<ISODate, DailyLog>
+  weightHistory: WeightEntry[]
+}
+
+export type TamoMood = 'feliz' | 'gordinho' | 'doente' | 'boost'
+
+export type DayMark = {
+  completed: boolean
+  boost: boolean
+  extra: boolean
+  /** Dia com algum registro, mesmo sem fechamento. */
+  touched: boolean
 }

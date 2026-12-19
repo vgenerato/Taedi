@@ -1,108 +1,118 @@
-import { Check, CircleDashed, Info, Undo2 } from 'lucide-react'
-import type { Meal, MealEntry } from '../lib/types.ts'
+import { Check, Pencil, Sparkles } from 'lucide-react'
+import type { Meal } from '../lib/types.ts'
+import { foodIcon } from './FoodIcon.tsx'
 
-type Props = {
+interface Props {
   meal: Meal
-  entry?: MealEntry
-  isNow?: boolean
-  onToggleMeal: () => void
-  onToggleItem: (itemId: string) => void
-  onSkip: () => void
-  onUndo: () => void
+  onToggle: () => void
+  onEdit: () => void
+  readOnly?: boolean
 }
 
-function clockOf(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
-}
-
-export function MealCard({ meal, entry, isNow, onToggleMeal, onToggleItem, onSkip, onUndo }: Props) {
-  const done = entry?.status === 'done'
-  const skipped = entry?.status === 'skipped'
-  const marked = new Set(entry?.items ?? [])
-
-  const className = [
-    'meal',
-    done ? 'meal--done' : '',
-    skipped ? 'meal--skipped' : '',
-    isNow && !done && !skipped ? 'meal--now' : '',
-  ]
-    .filter(Boolean)
-    .join(' ')
-
+export function MealCard({ meal, onToggle, onEdit, readOnly }: Props) {
+  const Icon = foodIcon(meal)
   return (
-    <li className={className}>
-      <article className="meal__card">
-        <div className="meal__top">
-          <span className="meal__time tnum">{meal.time}</span>
-          <h3 className="meal__name">{meal.name}</h3>
-          {isNow && !done && !skipped && <span className="chip chip--leaf">agora</span>}
-          <button
-            className="btn btn--icon"
-            onClick={onToggleMeal}
-            aria-pressed={done}
-            aria-label={done ? `Desfazer ${meal.name}` : `Concluir ${meal.name}`}
-            title={done ? 'Desfazer' : 'Concluir refeição'}
-          >
-            {done ? <Check size={20} /> : <CircleDashed size={20} />}
+    <div
+      className={`flex h-full flex-col rounded-[1.75rem] border-2 bg-white p-5 shadow-soft transition-colors ${
+        meal.done ? 'border-tamo/50' : 'border-transparent'
+      }`}
+    >
+      <div className="flex items-start gap-3">
+        <span className={`grid size-12 shrink-0 place-items-center rounded-2xl ${meal.done ? 'bg-tamo text-white' : 'bg-tamo-soft text-tamo-dark'}`}>
+          <Icon size={24} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate text-lg font-extrabold leading-tight">{meal.name}</h3>
+          <p className="text-sm font-semibold text-muted">{meal.time}</p>
+        </div>
+        <button
+          onClick={onToggle}
+          disabled={readOnly}
+          className={`grid size-11 shrink-0 place-items-center rounded-full border-2 transition active:scale-90 disabled:opacity-40 ${
+            meal.done ? 'border-tamo bg-tamo text-white' : 'border-line text-line'
+          }`}
+          aria-label={meal.done ? `Desmarcar ${meal.name}` : `Marcar ${meal.name} como feita`}
+          aria-pressed={meal.done}
+        >
+          <Check size={22} strokeWidth={3} />
+        </button>
+      </div>
+
+      <ul className="no-scrollbar mt-4 flex-1 space-y-1.5 overflow-y-auto text-[15px]">
+        {meal.items.length === 0 ? (
+          <li className="text-muted italic">Nenhum item ainda — toque em editar.</li>
+        ) : (
+          meal.items.map((item, i) => (
+            <li key={i} className="flex gap-2">
+              <span className="mt-2 size-1.5 shrink-0 rounded-full bg-tamo" />
+              <span>{item}</span>
+            </li>
+          ))
+        )}
+      </ul>
+
+      <div className="mt-3 flex items-center justify-between gap-2">
+        <span className="rounded-full bg-cream px-2.5 py-1 text-[11px] font-semibold text-muted">
+          Estimativa: ~{meal.caloriesEstimate ?? '—'} kcal · em breve
+        </span>
+        {!readOnly && (
+          <button onClick={onEdit} className="flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-bold text-tamo-dark active:bg-tamo-soft">
+            <Pencil size={14} /> Editar
           </button>
-        </div>
-
-        {meal.items.length > 0 && (
-          <ul className="meal__items">
-            {meal.items.map((item) => {
-              const on = marked.has(item.id)
-              return (
-                <li key={item.id}>
-                  <button
-                    className={`item ${on ? 'item--on' : ''}`}
-                    onClick={() => onToggleItem(item.id)}
-                    aria-pressed={on}
-                  >
-                    <span className="item__box">
-                      <Check size={13} strokeWidth={3} />
-                    </span>
-                    <span className="item__text">
-                      {item.qty && <span className="item__qty">{item.qty} </span>}
-                      {item.text}
-                      {item.alts && item.alts.length > 0 && (
-                        <span className="item__alt">ou {item.alts.join(' · ')}</span>
-                      )}
-                    </span>
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
         )}
+      </div>
+      {meal.done && (
+        <p className="mt-2 flex items-center gap-1 text-xs font-semibold text-forest-soft">
+          <Sparkles size={12} className="text-tamo" />
+          {meal.fedToPet ? 'O Tamo já comeu essa!' : 'Esperando no chão do Tamo'}
+        </p>
+      )}
+    </div>
+  )
+}
 
-        {meal.note && (
-          <p className="meal__note">
-            <Info size={14} style={{ flex: 'none', marginTop: 2 }} />
-            {meal.note}
+interface ExtraProps {
+  extras: Meal[]
+  onAdd: () => void
+  onEdit: (m: Meal) => void
+  readOnly?: boolean
+}
+
+export function ExtraCard({ extras, onAdd, onEdit, readOnly }: ExtraProps) {
+  return (
+    <div className="flex h-full flex-col rounded-[1.75rem] border-2 border-peach bg-gradient-to-b from-peach-soft to-white p-5 shadow-soft">
+      <div className="flex items-center gap-3">
+        <span className="grid size-12 place-items-center rounded-2xl bg-peach text-2xl" aria-hidden="true">
+          🍫
+        </span>
+        <div className="flex-1">
+          <h3 className="text-lg font-extrabold leading-tight">Refeições Extras</h3>
+          <p className="text-sm font-semibold text-[#C76A00]">
+            {extras.length === 0 ? 'Nenhuma escapadinha' : `${extras.length} ${extras.length === 1 ? 'registrada' : 'registradas'}`}
           </p>
-        )}
-
-        <div className="meal__foot">
-          {done && (
-            <span className="chip chip--leaf">
-              <Check size={13} /> concluída {entry?.at ? `às ${clockOf(entry.at)}` : ''}
-            </span>
-          )}
-          {skipped && <span className="chip chip--clay">refeição pulada</span>}
-          {!done && !skipped && (
-            <button className="btn btn--sm btn--ghost" onClick={onSkip}>
-              Pulei essa
-            </button>
-          )}
-          {(done || skipped) && (
-            <button className="btn btn--sm btn--ghost" onClick={onUndo}>
-              <Undo2 size={14} /> desfazer
-            </button>
-          )}
         </div>
-      </article>
-    </li>
+      </div>
+      <ul className="no-scrollbar mt-4 flex-1 space-y-2 overflow-y-auto">
+        {extras.length === 0 && (
+          <li className="text-[15px] text-muted">Chocolatinho, docinho, beliscada? Sem culpa: registre aqui e o Tamo te ajuda a voltar ao ritmo.</li>
+        )}
+        {extras.map((m) => (
+          <li key={m.id}>
+            <button
+              onClick={() => !readOnly && onEdit(m)}
+              className="w-full rounded-2xl bg-white/80 px-3 py-2 text-left ring-1 ring-peach/30 active:scale-[0.98] transition"
+            >
+              <span className="text-xs font-bold text-[#C76A00]">{m.time}</span>
+              <span className="block text-[15px] leading-snug">{m.items.join(', ') || m.name}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {!readOnly && (
+        <button onClick={onAdd} className="mt-3 rounded-2xl bg-peach py-3 font-extrabold text-white shadow-soft active:scale-[0.98] transition">
+          + Registrar extra
+        </button>
+      )}
+    </div>
   )
 }
