@@ -45,7 +45,7 @@ export function ProfileScreen({ onOpenDay, onTutorial }: { onOpenDay: (d: ISODat
 
       <section className="relative overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-tamo to-[#3FD4C4] p-5 text-white shadow-lift">
         <div className="absolute -right-6 -bottom-8 opacity-90">
-          <Tamo mood={tamoMood(state, t)} size={130} />
+          <Tamo mood={tamoMood(state, t)} size={130} calm />
         </div>
         <div className="relative max-w-[64%]">
           <p className="text-sm font-semibold text-white/80">Olá,</p>

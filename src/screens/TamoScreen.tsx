@@ -48,6 +48,7 @@ export function TamoScreen() {
   const [burst, setBurst] = useState(0)
   const [hearts, setHearts] = useState(0)
   const [hover, setHover] = useState(false)
+  const [look, setLook] = useState<{ x: number; y: number } | null>(null)
   const [boostOpen, setBoostOpen] = useState(false)
   const timer = useRef<number | undefined>(undefined)
 
@@ -72,10 +73,20 @@ export function TamoScreen() {
     return x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad
   }
 
+  /* Vetor do Tamo até o dedo, normalizado: os olhos acompanham a comidinha. */
+  const lookAt = (point: { x: number; y: number }) => {
+    const r = tamoRef.current?.getBoundingClientRect()
+    if (!r) return null
+    const dx = point.x - window.scrollX - (r.left + r.width / 2)
+    const dy = point.y - window.scrollY - (r.top + r.height * 0.45)
+    return { x: Math.max(-1, Math.min(1, dx / 120)), y: Math.max(-1, Math.min(1, dy / 120)) }
+  }
+
   const feed = (m: Meal) => {
     act.feedMeal(date, m.id)
     setBurst((b) => b + 1)
     setHover(false)
+    setLook(null)
     react('eat', m.isExtra ? pick(['Docinho! Só um, hein? 🍫', 'Hmm… que pecado gostoso 🍫']) : pick(['Nham! Obrigado! 💚', 'Delícia! 😋', 'Nham nham nham!', 'Hmm, que gostoso!']))
     navigator.vibrate?.(30)
   }
@@ -131,7 +142,7 @@ export function TamoScreen() {
             transition={{ type: 'spring', stiffness: 300, damping: 18 }}
             onClick={pet}
           >
-            <Tamo mood={mood} reaction={hover ? 'eat' : reaction} size={210} />
+            <Tamo mood={mood} reaction={hover ? 'hungry' : reaction} pulse={burst + hearts} look={look} size={210} />
             {burst > 0 && <Burst key={`b${burst}`} count={16} spread={130} />}
             {hearts > 0 && <Hearts key={`h${hearts}`} />}
           </motion.div>
@@ -144,13 +155,17 @@ export function TamoScreen() {
               key={m.id}
               meal={m}
               style={{ left: `${spot.left}%`, bottom: spot.bottom + lift + 12 }}
-              onDrag={(p) => setHover(isOverTamo(p))}
+              onDrag={(p) => {
+                setHover(isOverTamo(p))
+                setLook(lookAt(p))
+              }}
               onDrop={(p) => {
                 if (isOverTamo(p)) {
                   feed(m)
                   return true
                 }
                 setHover(false)
+                setLook(null)
                 return false
               }}
             />

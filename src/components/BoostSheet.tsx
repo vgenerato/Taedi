@@ -35,7 +35,7 @@ export function BoostSheet({ open, date, onClose, fromNo }: Props) {
     <Sheet open={open} onClose={onClose} title={fromNo ? 'Quer salvar a sequência?' : 'Usar Boost do Mês'} accent="boost">
       <div className="flex flex-col items-center text-center">
         <div className="relative">
-          <Tamo mood="boost" size={150} />
+          <Tamo mood="boost" size={150} calm />
           <span className="absolute -top-1 -right-6 rounded-2xl rounded-bl-sm bg-white px-3 py-1.5 text-sm font-extrabold shadow-soft">
             Aceito dessa vez!
           </span>
