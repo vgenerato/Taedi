@@ -1,132 +1,55 @@
-import { useEffect, useRef, useState } from 'react'
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { shortDayLabel } from '../lib/date.ts'
+import type { WeightEntry } from '../lib/types.ts'
 
-export type WeightPoint = { date: string; value: number }
-
-function useWidth<T extends HTMLElement>() {
-  const ref = useRef<T>(null)
-  const [width, setWidth] = useState(0)
-  useEffect(() => {
-    const node = ref.current
-    if (!node) return
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width))
-    observer.observe(node)
-    setWidth(node.getBoundingClientRect().width)
-    return () => observer.disconnect()
-  }, [])
-  return [ref, width] as const
-}
-
-/**
- * Uma série só: linha fina, eixo discreto e rótulo direto no último ponto.
- * Sem legenda — o título do cartão já diz o que é.
- */
-export function WeightChart({ points, target }: { points: WeightPoint[]; target?: number }) {
-  const [ref, width] = useWidth<HTMLDivElement>()
-  const [hover, setHover] = useState<number | null>(null)
-
-  const height = 140
-  const pad = { top: 16, right: 44, bottom: 22, left: 8 }
-  const w = Math.max(width, 240)
-  const innerW = w - pad.left - pad.right
-  const innerH = height - pad.top - pad.bottom
-
-  const values = points.map((p) => p.value)
-  if (target != null) values.push(target)
-  const rawMin = Math.min(...values)
-  const rawMax = Math.max(...values)
-  const span = Math.max(1, rawMax - rawMin)
-  const min = rawMin - span * 0.2
-  const max = rawMax + span * 0.2
-
-  const x = (index: number) =>
-    points.length === 1 ? pad.left + innerW / 2 : pad.left + (index * innerW) / (points.length - 1)
-  const y = (value: number) => pad.top + innerH - ((value - min) / (max - min)) * innerH
-
-  const line = points.map((point, index) => `${x(index)},${y(point.value)}`).join(' L ')
-  const area =
-    points.length > 1
-      ? `M ${x(0)},${pad.top + innerH} L ${line} L ${x(points.length - 1)},${pad.top + innerH} Z`
-      : ''
-
-  const active = hover != null ? points[hover] : points[points.length - 1]
-  const activeIndex = hover ?? points.length - 1
-
+export function WeightChart({ data }: { data: WeightEntry[] }) {
+  if (data.length < 2) {
+    return (
+      <div className="grid h-40 place-items-center rounded-2xl bg-cream text-center text-sm font-semibold text-muted">
+        Registre pelo menos 2 pesos para ver a curva 📈
+      </div>
+    )
+  }
+  const values = data.map((d) => d.weightKg)
+  const min = Math.floor(Math.min(...values) - 1)
+  const max = Math.ceil(Math.max(...values) + 1)
   return (
-    <div ref={ref}>
-      <svg
-        className="chart"
-        width={w}
-        height={height}
-        viewBox={`0 0 ${w} ${height}`}
-        role="img"
-        aria-label={`Peso registrado: de ${points[0]?.value} a ${points[points.length - 1]?.value} quilos`}
-        onMouseLeave={() => setHover(null)}
-      >
-        <line className="chart__grid" x1={pad.left} y1={pad.top + innerH} x2={pad.left + innerW} y2={pad.top + innerH} />
-
-        {target != null && (
-          <>
-            <line
-              x1={pad.left}
-              y1={y(target)}
-              x2={pad.left + innerW}
-              y2={y(target)}
-              stroke="var(--ink-3)"
-              strokeWidth="1"
-              strokeDasharray="3 4"
-            />
-            <text className="chart__label" x={pad.left + innerW + 6} y={y(target) + 3}>
-              meta {target}
-            </text>
-          </>
-        )}
-
-        {points.length > 1 && <path className="chart__area" d={area} opacity="0.7" />}
-        {points.length > 1 && <path className="chart__line" d={`M ${line}`} />}
-
-        {points.map((point, index) => (
-          <circle
-            key={point.date}
-            className="chart__dot"
-            cx={x(index)}
-            cy={y(point.value)}
-            r={index === activeIndex ? 4.5 : 2.5}
-            stroke="var(--surface)"
-            strokeWidth="2"
+    <div className="h-48 w-full">
+      <ResponsiveContainer>
+        <LineChart data={data} margin={{ top: 10, right: 12, bottom: 0, left: -18 }}>
+          <CartesianGrid stroke="#EFE7DA" strokeDasharray="4 4" vertical={false} />
+          <XAxis
+            dataKey="date"
+            tickFormatter={shortDayLabel}
+            tick={{ fontSize: 11, fill: '#8A958F', fontWeight: 600 }}
+            axisLine={false}
+            tickLine={false}
+            minTickGap={16}
           />
-        ))}
-
-        {active && (
-          <>
-            <text
-              className="chart__label"
-              x={Math.min(x(activeIndex) + 8, pad.left + innerW + 4)}
-              y={Math.max(y(active.value) - 9, 12)}
-              style={{ fill: 'var(--ink)', fontWeight: 600, fontSize: 11 }}
-            >
-              {active.value} kg
-            </text>
-            <text className="chart__label" x={x(activeIndex)} y={height - 6} textAnchor="middle">
-              {shortDayLabel(active.date)}
-            </text>
-          </>
-        )}
-
-        {points.map((point, index) => (
-          <rect
-            key={`hit-${point.date}`}
-            x={x(index) - Math.max(10, innerW / points.length / 2)}
-            y={0}
-            width={Math.max(20, innerW / points.length)}
-            height={height}
-            fill="transparent"
-            onMouseEnter={() => setHover(index)}
-            onFocus={() => setHover(index)}
-            tabIndex={-1}
+          <YAxis
+            domain={[min, max]}
+            tick={{ fontSize: 11, fill: '#8A958F', fontWeight: 600 }}
+            axisLine={false}
+            tickLine={false}
+            allowDecimals={false}
+            width={44}
           />
-        ))}
-      </svg>
+          <Tooltip
+            formatter={(v) => [`${Number(v).toFixed(1)} kg`, 'Peso']}
+            labelFormatter={(l) => shortDayLabel(String(l))}
+            contentStyle={{ borderRadius: 16, border: 'none', boxShadow: '0 6px 24px -8px rgba(27,67,50,.25)', fontWeight: 700 }}
+          />
+          <Line
+            type="monotone"
+            dataKey="weightKg"
+            stroke="#2EC4B6"
+            strokeWidth={3.5}
+            dot={{ r: 4.5, fill: '#fff', stroke: '#2EC4B6', strokeWidth: 3 }}
+            animationDuration={700}
+            activeDot={{ r: 7, fill: '#2EC4B6', stroke: '#fff', strokeWidth: 3 }}
+          />
+        </LineChart>
+      </ResponsiveContainer>
     </div>
   )
 }

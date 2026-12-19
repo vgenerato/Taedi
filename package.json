@@ -1,12 +1,12 @@
 {
-  "name": "taedi",
+  "name": "tamoleve",
   "private": true,
   "version": "0.1.0",
   "type": "module",
   "engines": {
     "node": ">=22"
   },
-  "description": "Taedi — acompanhamento de dieta com metas, gamificação e importação de PDF.",
+  "description": "TamoLeve — tracker diário de dieta com um Tamagotchi, o Tamo. PWA local-first.",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
@@ -15,15 +15,20 @@
     "test": "node --experimental-strip-types --test tests/*.test.ts"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/nunito": "^5.3.1",
+    "framer-motion": "^15.0.3",
     "lucide-react": "^0.475.0",
-    "pdfjs-dist": "^5.4.149",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "recharts": "^3.11.3"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "@vitejs/plugin-react": "^5.0.0",
+    "tailwindcss": "^4.3.5",
     "typescript": "~5.9.0",
     "vite": "^7.1.0",
     "vite-plugin-pwa": "^1.3.0"

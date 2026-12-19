@@ -1,0 +1,61 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-tamo: #2ec4b6;
+  --color-tamo-soft: #d7f5f2;
+  --color-tamo-dark: #1fa396;
+  --color-forest: #1b4332;
+  --color-forest-soft: #52796f;
+  --color-peach: #ff9f1c;
+  --color-peach-soft: #fff0db;
+  --color-boost: #ffd166;
+  --color-boost-soft: #fff6dc;
+  --color-cream: #fffbf5;
+  --color-line: #efe7da;
+  --color-muted: #8a958f;
+
+  --font-display: 'Nunito Variable', ui-rounded, system-ui, sans-serif;
+  --font-sans: 'DM Sans Variable', system-ui, sans-serif;
+
+  --shadow-soft: 0 6px 24px -8px rgb(27 67 50 / 0.16), 0 2px 6px -2px rgb(27 67 50 / 0.06);
+  --shadow-lift: 0 18px 40px -16px rgb(27 67 50 / 0.3), 0 4px 10px -4px rgb(27 67 50 / 0.08);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+  body {
+    @apply bg-cream text-forest font-sans antialiased;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+  }
+  button {
+    cursor: pointer;
+  }
+  input,
+  textarea,
+  select {
+    font-size: 16px; /* evita zoom automático no iOS */
+  }
+}
+
+@utility pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.75rem);
+}
+@utility pt-safe {
+  padding-top: max(env(safe-area-inset-top), 0.75rem);
+}
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

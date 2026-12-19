@@ -1,43 +1,59 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
 import { X } from 'lucide-react'
+import { useEffect, type ReactNode } from 'react'
 
-type Props = {
-  title: string
+interface Props {
+  open: boolean
   onClose: () => void
+  title: string
   children: ReactNode
-  footer?: ReactNode
+  accent?: 'tamo' | 'peach' | 'boost'
 }
 
-export function Sheet({ title, onClose, children, footer }: Props) {
-  const panel = useRef<HTMLDivElement>(null)
+const ACCENT = { tamo: 'bg-tamo', peach: 'bg-peach', boost: 'bg-boost' }
 
+/** Folha que sobe do rodapé — o padrão de formulário do app. */
+export function Sheet({ open, onClose, title, children, accent = 'tamo' }: Props) {
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', onKey)
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    panel.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus()
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = previousOverflow
-    }
-  }, [onClose])
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, onClose])
 
   return (
-    <div className="sheet">
-      <button className="sheet__backdrop" aria-label="Fechar" onClick={onClose} />
-      <div className="sheet__panel" role="dialog" aria-modal="true" aria-label={title} ref={panel}>
-        <header className="sheet__head">
-          <h2 className="sheet__title">{title}</h2>
-          <button className="btn btn--icon" onClick={onClose} aria-label="Fechar">
-            <X size={18} />
-          </button>
-        </header>
-        <div className="sheet__body">{children}</div>
-        {footer && <footer className="sheet__foot">{footer}</footer>}
-      </div>
-    </div>
+    <AnimatePresence>
+      {open && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center" role="dialog" aria-modal="true" aria-label={title}>
+          <motion.div
+            className="absolute inset-0 bg-forest/30 backdrop-blur-[2px]"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onClose}
+          />
+          <motion.div
+            className="relative w-full max-w-md rounded-t-[2rem] bg-white px-5 pt-3 pb-safe shadow-lift max-h-[88dvh] overflow-y-auto"
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '100%' }}
+            transition={{ type: 'spring', stiffness: 380, damping: 36 }}
+          >
+            <div className={`mx-auto mb-3 h-1.5 w-10 rounded-full ${ACCENT[accent]} opacity-60`} />
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-xl font-extrabold">{title}</h2>
+              <button
+                onClick={onClose}
+                className="grid size-9 place-items-center rounded-full bg-cream text-forest-soft active:scale-90 transition"
+                aria-label="Fechar"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            {children}
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>
   )
 }
