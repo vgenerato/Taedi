@@ -132,7 +132,6 @@ function Sparkle({ x, y, s = 1, delay = 0 }: { x: number; y: number; s?: number;
       style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
       initial={{ scale: 0, opacity: 0 }}
       animate={{ scale: [0.6, 1.1, 0.6], opacity: [0.55, 1, 0.55] }}
-      exit={{ scale: 0, opacity: 0 }}
       transition={{ duration: 1.8, repeat: Infinity, delay, ease: 'easeInOut' }}
     />
   )
